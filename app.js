@@ -261,7 +261,7 @@ async function docxBlob(P) {
 function download(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 const fileBase = () => [profile.name || 'Candidate', cur.company].filter(Boolean).join(' ').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().replace(/\s+/g, '_');
 
-const STATUSES = [['Kit ready', '#3b4fd8'], ['Applied', '#4fc1c6'], ['Interview', '#7be07b'], ['Offer', '#ffffff'], ['Rejected', '#e8452c'], ['Skipped', '#6b74a3']];
+const STATUSES = [['Kit ready', '#3b4fd8'], ['Ready to auto-apply', '#f7e463'], ['Needs attention', '#ff9f43'], ['Applied', '#4fc1c6'], ['Interview', '#7be07b'], ['Offer', '#ffffff'], ['Rejected', '#e8452c'], ['Skipped', '#6b74a3']];
 const EMPTY_KIT = `<div class="card"><h2>Your application kit</h2><p class="mute">Fill in the job and press <b>Write my application kit</b>. You get a keyword match score, a one-page ATS resume (PDF and Word), a cover letter and answers to every question.</p><p class="small mute">No API key yet? Add one in <a href="#settings">Settings</a>. The quick keyword check works without one.</p></div>`;
 function renderKit() {
   const o = $('#kitOut');
@@ -272,7 +272,8 @@ function renderKit() {
    <p class="small" style="margin:10px 0 0"><b>Keywords you match</b></p><div class="kw">${(m.matched || []).map(x => `<span>${esc(x)}</span>`).join('')}</div>
    <p class="small" style="margin:6px 0 0"><b>Keywords missing</b> (add to your profile only if true)</p><div class="kw miss">${(m.missing || []).map(x => `<span>${esc(x)}</span>`).join('')}</div>
    ${m.advice ? `<p class="small mute">${esc(m.advice)}</p>` : ''}
-   <div class="row" style="margin-top:12px"><label for="kStatus" style="margin:0">Status</label><select id="kStatus" style="width:auto">${STATUSES.map(([s]) => `<option${s === cur.status ? ' selected' : ''}>${s}</option>`).join('')}</select>${/^https:\/\//.test(cur.url || '') ? `<a class="bm" href="${esc(cur.url)}" target="_blank" rel="noopener">Open application</a>` : ''}</div></div>
+   <div class="row" style="margin-top:12px"><label for="kStatus" style="margin:0">Status</label><select id="kStatus" style="width:auto">${STATUSES.map(([s]) => `<option${s === cur.status ? ' selected' : ''}>${s}</option>`).join('')}</select><button class="go" id="kQueue">Add to auto-apply queue</button>${/^https:\/\//.test(cur.url || '') ? `<a class="bm" href="${esc(cur.url)}" target="_blank" rel="noopener">Open application</a>` : ''}</div>
+   ${cur.autoApply ? `<p class="small mute">Auto-apply ${esc(cur.autoApply.at)}: ${esc(cur.autoApply.result)}${cur.autoApply.note ? ' · ' + esc(cur.autoApply.note) : ''}</p>` : ''}</div>
   <div class="card" style="margin-bottom:20px"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>ATS resume</h2><div class="row"><button class="ghost" id="cpR">Copy text</button><button class="ghost" id="dlRd">Word</button><button class="go" id="dlR">PDF</button></div></div><div class="paper">${parasHtml(resumeParas(k.resume))}</div></div>
   <div class="card" style="margin-bottom:20px"><div class="row" style="justify-content:space-between"><h2>Cover letter</h2><div class="row"><button class="ghost" id="cpC">Copy</button><button class="ghost" id="dlCd">Word</button><button class="go" id="dlC">PDF</button></div></div><textarea id="kCover" rows="16" style="margin-top:12px">${esc(k.coverLetter)}</textarea></div>
   <div class="card"><div class="row" style="justify-content:space-between"><h2>Application answers</h2><button class="ghost" id="kSave">Save edits</button></div>
@@ -298,6 +299,12 @@ $('#kitOut').addEventListener('click', async e => {
     if (b.id === 'dlC') { collectEdits(); download(pdfBlob(letterParas(k.coverLetter)), fileBase() + '_Cover_Letter.pdf'); }
     if (b.id === 'dlCd') { collectEdits(); download(await docxBlob(letterParas(k.coverLetter)), fileBase() + '_Cover_Letter.docx'); }
     if (b.id === 'kSave') { collectEdits(); upsertCur(); $('#kMsg').textContent = 'Edits saved.'; }
+    if (b.id === 'kQueue') {
+      collectEdits();
+      if (!/^https?:\/\//.test(cur.url || '')) { $('#kMsg').textContent = 'Add the application link first, then write the kit again or save.'; return; }
+      cur.status = 'Ready to auto-apply'; upsertCur(); renderKit();
+      $('#kMsg').textContent = 'Queued. Export a backup in Settings and run the auto-apply program.';
+    }
   } catch (err) { $('#kMsg').textContent = 'Something went wrong: ' + err.message; }
 });
 $('#kitOut').addEventListener('change', e => { if (e.target.id === 'kStatus') { collectEdits(); cur.status = e.target.value; upsertCur(); } });
@@ -309,10 +316,10 @@ function renderTracker() {
   $('#tEmpty').hidden = apps.length > 0;
   $('#tBody').innerHTML = list.map(a => {
     const col = (STATUSES.find(s => s[0] === a.status) || STATUSES[0])[1], url = /^https:\/\//.test(a.url || '') ? a.url : '';
-    return `<tr data-id="${esc(a.id)}"><td><b>${esc(a.company)}</b></td><td>${esc(a.title)}</td><td><span class="st" style="background:${col}"></span><select class="tSt" aria-label="Status">${STATUSES.map(([s]) => `<option${s === a.status ? ' selected' : ''}>${s}</option>`).join('')}</select></td><td>${a.created ? new Date(a.created).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}</td><td>${url ? A(esc(url), 'Open job') : ''}</td><td><div class="row"><button class="ghost tOpen">Open kit</button><button class="ghost tDel">Delete</button></div></td></tr>`;
+    return `<tr data-id="${esc(a.id)}"><td><b title="${esc(a.autoApply ? a.autoApply.result + ': ' + (a.autoApply.note || '') : '')}">${esc(a.company)}</b></td><td>${esc(a.title)}</td><td><span class="st" style="background:${col}"></span><select class="tSt" aria-label="Status">${STATUSES.map(([s]) => `<option${s === a.status ? ' selected' : ''}>${s}</option>`).join('')}</select></td><td>${a.created ? new Date(a.created).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}</td><td>${url ? A(esc(url), 'Open job') : ''}</td><td><div class="row"><button class="ghost tOpen">Open kit</button><button class="ghost tDel">Delete</button></div></td></tr>`;
   }).join('');
   const c = s => apps.filter(a => a.status === s).length;
-  $('#sK').textContent = apps.length; $('#sA').textContent = c('Applied'); $('#sI').textContent = c('Interview') + c('Offer');
+  $('#sK').textContent = c('Ready to auto-apply'); $('#sA').textContent = c('Applied'); $('#sI').textContent = c('Interview') + c('Offer');
 }
 $('#tSearch').addEventListener('input', renderTracker);
 $('#tBody').addEventListener('change', e => { if (!e.target.classList.contains('tSt')) return; const a = apps.find(x => x.id === e.target.closest('tr').dataset.id); if (a) { a.status = e.target.value; a.updated = Date.now(); saveApps(); } });

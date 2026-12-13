@@ -18,6 +18,7 @@ Search a dozen job boards at once, generate a tailored ATS-friendly resume, cove
 | **Offline keyword check** | A local keyword extractor scores how much of a job description your profile already covers, with no API call. |
 | **CV import** | Upload a PDF CV (parsed in the browser with pdf.js) and let Claude fill the structured profile. |
 | **Autofill bookmarklet** | A generated bookmarklet fills name, email, phone, LinkedIn, GitHub, location, notice period and CTC on most application forms, including React-based ones. You always review and submit yourself. |
+| **Auto-apply (Windows)** | A companion [Python + Playwright program](autoapply/) applies to every queued job on Greenhouse, Lever, Ashby and SmartRecruiters forms. It uploads the tailored resume and cover letter, answers the questions and submits. It has a review mode, checks every required field before submitting, declines diversity questions, and never touches CAPTCHAs or passwords. |
 | **Application tracker** | Status pipeline (kit ready → applied → interview → offer), search, CSV export, and JSON backup/restore. |
 
 ## Getting started
@@ -27,7 +28,8 @@ Search a dozen job boards at once, generate a tailored ATS-friendly resume, cove
 3. **Profile →** upload your CV, press *Fill profile from CV*, check the fields, *Save*.
 4. **Find jobs →** pick roles and location, open the searches.
 5. **Tailor →** paste a job, *Write my application kit*, download the PDF/Word files, copy the answers.
-6. Drag the **Autofill** bookmarklet from Settings to your bookmarks bar and use it on application forms.
+6. **Auto-apply:** press *Add to auto-apply queue* on each kit, export a backup and run the [auto-apply program](autoapply/).
+7. Drag the **Autofill** bookmarklet from Settings to your bookmarks bar and use it on application forms.
 
 ## How it works
 
