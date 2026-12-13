@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Job Hunt HQ</title>
+<meta name="description" content="Open-source job application workspace: search many job boards at once, generate a tailored ATS-friendly resume, cover letter and screening answers with Claude, autofill application forms, and track every application.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+ <div class="wrap">
+  <div><h1>Job Hunt HQ</h1><p>Find roles, tailor a resume and cover letter to each, answer the screening questions, autofill forms, and track every application.</p></div>
+  <div id="stats"><div><b id="sK">0</b><span class="small">kits written</span></div><div><b id="sA">0</b><span class="small">applied</span></div><div><b id="sI">0</b><span class="small">interviews</span></div></div>
+ </div>
+ <div class="wrap"><nav id="tabs"><a href="#find">Find jobs</a><a href="#tailor">Tailor</a><a href="#tracker">Tracker</a><a href="#profile">Profile</a><a href="#settings">Settings</a></nav></div>
+</header>
+<p id="note" class="wrap small" hidden></p>
+
+<section class="view wrap" id="find">
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))">
+  <div class="card">
+   <h2>What to look for</h2>
+   <label>Roles</label><div class="chips" id="roles"></div>
+   <div class="row" style="margin-top:10px"><input id="roleNew" placeholder="Add another role, e.g. policy analyst" style="flex:1 1 220px"><button class="ghost" id="roleAdd">Add</button><button class="ghost" id="roleReset">Reset</button></div>
+   <label for="loc">Location</label>
+   <select id="loc"><option>India</option><option>Delhi NCR</option><option>Gurugram</option><option>Bengaluru</option><option>Mumbai</option><option>Hyderabad</option><option>Pune</option><option>Worldwide</option></select>
+   <label>Work mode and freshness</label>
+   <div class="chips"><button class="chip" id="wfh" aria-pressed="true">Remote / WFH included</button>
+   <select id="fresh" style="width:auto"><option value="86400">Posted in last 24 hours</option><option value="604800" selected>Last week</option><option value="2592000">Last month</option></select></div>
+  </div>
+  <div class="card">
+   <h2>Live searches</h2>
+   <p class="small mute">Each link opens that site's search, already filtered. Found a good one? Press <b>Tailor</b> and paste its description.</p>
+   <div class="links" id="links"></div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:20px">
+  <h2>Company career pages</h2>
+  <p class="small mute">Searches each firm's openings for your first selected role.</p>
+  <div class="grid" id="cos"></div>
+ </div>
+</section>
+
+<section class="view wrap" id="tailor" hidden>
+ <div class="kit">
+  <div class="card">
+   <h2>The job</h2>
+   <div class="grid" style="gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))">
+    <div><label for="jCo">Company</label><input id="jCo"></div>
+    <div><label for="jTi">Job title</label><input id="jTi"></div>
+    <div><label for="jLo">Location / mode</label><input id="jLo" placeholder="Remote, Gurugram…"></div>
+    <div><label for="jSrc">Found on</label><select id="jSrc"><option>LinkedIn</option><option>Company site</option><option>Indeed</option><option>Wellfound</option><option>Instahyre</option><option>Referral</option><option>Other</option></select></div>
+   </div>
+   <label for="jUrl">Application link</label><input id="jUrl" placeholder="https://…">
+   <label for="jJd">Job description</label><textarea id="jJd" rows="10" placeholder="Paste the full job description"></textarea>
+   <label for="jQs">Application questions (one per line)</label><textarea id="jQs" rows="5" placeholder="Why do you want to work here?&#10;Notice period?&#10;Expected CTC?"></textarea>
+   <label for="jExtra">Extra instruction (optional)</label><input id="jExtra" placeholder="e.g. lead with my Stata and econometrics work">
+   <div class="row" style="margin-top:16px"><button class="go" id="gen">Write my application kit</button><button class="ghost" id="chk">Quick keyword check</button><button class="ghost" id="newJob">New job</button></div>
+   <p id="genMsg" class="small mute">Uses only facts from your profile. Anything missing is flagged as NEEDS INPUT, never made up.</p>
+   <div id="chkOut"></div>
+  </div>
+  <div id="kitOut"></div>
+ </div>
+</section>
+
+<section class="view wrap" id="tracker" hidden>
+ <div class="card">
+  <div class="row" style="justify-content:space-between"><h2>Applications</h2><div class="row"><input id="tSearch" placeholder="Search company or role" style="max-width:280px"><button class="ghost" id="csv">Export CSV</button></div></div>
+  <table class="stack"><thead><tr><th>Company</th><th>Role</th><th>Status</th><th>Added</th><th>Link</th><th></th></tr></thead><tbody id="tBody"></tbody></table>
+  <p id="tEmpty" class="mute">No applications yet. Your first kit from Tailor lands here.</p>
+ </div>
+</section>
+
+<section class="view wrap" id="profile" hidden>
+ <div class="grid">
+  <div class="card">
+   <h2>Start from your CV</h2>
+   <p class="small mute">Upload a PDF or text CV, or paste it below, then let Claude fill the empty fields.</p>
+   <input type="file" id="cvFile" accept=".pdf,.txt,.md">
+   <label for="p_masterCv">Full CV text</label><textarea id="p_masterCv" rows="14"></textarea>
+   <div class="row" style="margin-top:12px"><button class="ghost" id="fillCv">Fill profile from CV</button><span id="cvMsg" class="small mute"></span></div>
+  </div>
+  <div class="card" id="pfA"></div>
+  <div class="card" id="pfB"></div>
+  <div class="card" id="pfC"></div>
+ </div>
+ <div class="row" style="margin-top:20px;position:sticky;bottom:12px"><button class="go" id="saveP">Save profile</button><span id="pMsg" class="small mute"></span></div>
+</section>
+
+<section class="view wrap" id="settings" hidden>
+ <div class="grid">
+  <div class="card">
+   <h2>Claude API key</h2>
+   <p class="small mute">Kits are written by Claude through your own Anthropic API key. It is stored only in this browser and sent only to api.anthropic.com. Get one at console.anthropic.com.</p>
+   <label for="apiKey">API key</label><div class="key"><input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…"><button class="ghost" id="showKey">Show</button></div>
+   <label for="model">Model</label>
+   <select id="model"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (recommended)</option><option value="claude-opus-5-5">Claude Opus 5.5 (best quality)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (fastest, cheapest)</option></select>
+   <div class="row" style="margin-top:14px"><button class="go" id="saveS">Save</button><button class="ghost" id="testS">Test connection</button><span id="sMsg" class="small mute"></span></div>
+  </div>
+  <div class="card">
+   <h2>Autofill bookmarklet</h2>
+   <p class="small mute">Drag the button to your bookmarks bar. On any application form, click it to fill your name, email, phone, links, location, notice period and CTC. You still review and submit yourself. Re-drag it after you change your profile.</p>
+   <p><a class="bm" id="bm" href="#">Autofill application</a></p>
+   <p class="small mute">It contains your profile details, so don't share the bookmark.</p>
+  </div>
+  <div class="card">
+   <h2>Backup</h2>
+   <p class="small mute">Everything lives in this browser's storage. Export a backup to move to another computer.</p>
+   <div class="row"><button class="ghost" id="exp">Export backup</button><label class="bm" style="margin:0;background:var(--line);color:var(--ink);cursor:pointer">Import backup<input type="file" id="imp" accept=".json" hidden></label></div>
+   <p id="bMsg" class="small mute"></p>
+  </div>
+ </div>
+</section>
+
+<footer><div class="wrap small mute">Job Hunt HQ · open source, MIT licence · your data never leaves your browser except for requests to the Claude API.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
