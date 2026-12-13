@@ -1,0 +1,8 @@
+{
+  "mode": "review",
+  "max_per_run": 20,
+  "delay_seconds": [25, 60],
+  "tick_consent_boxes": false,
+  "captcha_wait_minutes": 5,
+  "browser_profile": "browser-profile"
+}
